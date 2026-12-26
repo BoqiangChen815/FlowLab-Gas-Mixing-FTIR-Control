@@ -1,0 +1,163 @@
+#editOpus {
+  color: var(--blue);
+  padding-inline: 12px;
+}
+#modal:has(#opEditor) {
+  width: 810px;
+}
+#modalBody:has(#opEditor) {
+  padding: 0;
+}
+#opEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 23px 20px;
+  min-width: 0;
+}
+#opEditor .opTop,
+#opEditor .opPaths,
+#opEditor .opCounts {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+}
+#opEditor .opTop {
+  grid-template-columns: minmax(0, 1fr) 150px;
+}
+#opEditor .opCounts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 13px 0 0;
+}
+#opEditor .opField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+#opEditor .opField > div,
+#opEditor .opFooter,
+#opConfirmation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#opEditor button.secondary,
+#opEditor button.primary,
+#opEditor input,
+#opEditor select {
+  height: 36px;
+  font-size: 14px;
+}
+#opEditor .opField > div button[id^="opPick"] {
+  width: 36px;
+  flex-shrink: 0;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+#opEditor #opTemplate {
+  color: var(--blue);
+  font-weight: 600;
+}
+#opForm {
+  padding: 14px 15px 12px;
+  border: 1px solid #e2e9f3;
+  background: #f7f9fc;
+  border-radius: 10px;
+}
+#opTiming,
+#opMessage,
+#opHelp {
+  font-size: 13px;
+  color: var(--quiet);
+  line-height: 1.45;
+}
+#opTiming {
+  margin-top: 10px;
+  color: #16685e;
+}
+#opTiming.opWarn {
+  color: #a04d13;
+}
+#opEditor #opMessage:empty {
+  display: none;
+}
+#opMessage {
+  color: var(--teal);
+  overflow-wrap: anywhere;
+}
+#opMessage.opError,
+#opDelete {
+  color: var(--red);
+}
+#opDelete {
+  padding-inline: 5px;
+}
+#opRaw {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  color: #203656;
+  min-height: 72px;
+  max-height: 185px;
+  font:
+    14px/1.4 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+  background: white;
+  border: 1px solid #cfd9e6;
+  border-radius: 8px;
+  margin: 6px 0;
+}
+#opRaw:read-only {
+  background: #f5f8fd;
+  border-color: #e1e8f2;
+}
+#opRaw:focus-visible {
+  outline: 2px solid #5a92ff;
+}
+#opEditor .opFooter,
+#opConfirmation {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+#opEditor .opFooter input {
+  max-width: 315px;
+}
+#opApply,
+#opNo {
+  margin-left: auto;
+}
+#opConfirmation span {
+  overflow-wrap: anywhere;
+}
+#modalBody .footer {
+  flex-wrap: wrap;
+}
+@media (max-height: 750px) {
+  #opEditor {
+    gap: 9px;
+    padding: 11px 17px 14px;
+  }
+  #opEditor .opTop,
+  #opEditor .opPaths,
+  #opEditor .opCounts {
+    gap: 8px 12px;
+  }
+  #opEditor .opCounts {
+    margin-top: 8px;
+  }
+  #opForm {
+    padding: 9px 12px;
+  }
+  #opEditor button.secondary,
+  #opEditor button.primary,
+  #opEditor input,
+  #opEditor select {
+    height: 32px;
+  }
+  #opEditor .opFooter {
+    padding-top: 10px;
+  }
+}

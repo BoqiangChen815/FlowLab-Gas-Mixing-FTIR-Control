@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>FlowLab</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.6"
+            stroke-linecap="round"
+          >
+            <path d="M3 28h6c5 0 6-18 12-18h15M3 20h5c5 0 5-15 12-15h9" stroke="#65efdb" />
+            <path d="M6 35h5c8 0 8-17 14-17h12M21 34c3-4 3-8 7-8h7" stroke="#73adff" /></svg
+          >FlowLab
+        </div>
+        <nav>
+          <button data-page="home" class="selected">Dashboard</button
+          ><button data-page="devices">Devices</button
+          ><button data-page="logs">Event log<span id="errCount" hidden></span></button
+          ><button data-page="help">Help</button>
+        </nav>
+        <div class="push"></div>
+        <button id="mode" title="Open device settings"><i></i>Loading…</button>
+        <button id="export" class="outline"><i data-icon="download"></i>Export CSV</button>
+      </div>
+    </header>
+    <main>
+      <div id="fault" role="alert" hidden></div>
+      <div id="runBar" hidden>
+        <strong id="runInfo"></strong><span class="push"></span
+        ><button class="stop small stopRun">Stop modulation</button>
+      </div>
+      <section id="home" class="dashboard">
+        <article id="trends">
+          <div class="head">
+            <h2><i data-icon="trend"></i>Live flow</h2>
+            <span class="unit">SCCM</span><span class="push"></span>
+            <div id="ranges" class="segments">
+              <button data-window="30">30 s</button><button class="on" data-window="60">1 min</button
+              ><button data-window="300">5 min</button>
+            </div>
+          </div>
+          <div id="legend"></div>
+          <div id="graph">
+            <canvas id="chart"></canvas>
+            <div id="tip" hidden></div>
+          </div>
+        </article>
+
+        <article id="flows">
+          <div class="head">
+            <h2><i data-icon="sliders"></i>Flow controllers</h2>
+            <span id="busLabel" class="muted"></span><span class="push"></span
+            ><span class="muted" id="poll"></span>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Channel</th>
+                  <th>Gas</th>
+                  <th>Measured <small>SCCM</small></th>
+                  <th>Setpoint <small>SCCM</small></th>
+                  <th>Pressure <small>PSIA</small></th>
+                  <th>Temp. <small>°C</small></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article id="mod">
+          <div class="head">
+            <h2><i data-icon="square"></i>Modulation</h2>
+            <div class="segments" id="mixMode" role="group" aria-label="Input mode">
+              <button class="on" id="mixFlow" aria-pressed="true" title="Enter flow rates">SCCM</button>
+              <button id="mixPercent" aria-pressed="false" title="Enter target concentrations"><span>Mix</span>%</button>
+            </div>
+            <span class="push"></span><button class="link" id="recipes">Presets</button
+            ><span class="status" id="phase">Ready</span>
+          </div>
+          <div class="modbody">
+            <fieldset id="params">
+              <label><span id="targetLabel">Modulated channel</span><select id="target"></select></label>
+              <label>Balance channel<select id="balance"></select></label>
+              <label class="mixGas" hidden>Stock concentration
+                <div class="input">
+                  <input id="stock" type="number" min="0" max="100" step="any" /><span>%</span>
+                </div>
+              </label>
+              <label class="mixGas" title="Concentration of the same component in the balance gas. Enter 0 if absent." hidden>Balance concentration
+                <div class="input">
+                  <input id="background" type="number" min="0" max="100" step="any" /><span>%</span>
+                </div>
+              </label>
+              <label id="lowField"
+                ><span id="lowLabel">Low flow</span>
+                <div class="input">
+                  <input id="low" type="number" min="0" step="any" value="20" /><span>SCCM</span>
+                </div></label
+              >
+              <div class="mixHigh">
+                <div class="between">
+                  <label id="highLabel" for="high">High flow</label>
+                  <label id="fixedToggle" hidden title="Use one target concentration for the entire run">
+                    <input type="checkbox" id="mixFixed" />Fixed %
+                  </label>
+                </div>
+                <div class="input">
+                  <input id="high" type="number" min="0" step="any" value="42" /><span>SCCM</span>
+                </div>
+              </div>
+              <label
+                >Total flow
+                <div class="input">
+                  <input id="total" type="number" min="0" step="any" value="100" /><span>SCCM</span>
+                </div></label
+              >
+              <label id="firstField"
+                ><span id="firstLabel">Start at</span><select id="first">
+                  <option value="low">Low flow</option>
+                  <option value="high">High flow</option>
+                </select></label
+              >
+              <div class="timefield" id="intervalField">
+                <label for="interval">Switch interval</label>
+                <div class="input">
+                  <input id="interval" type="number" min="0" step="any" value="10" />
+                  <select id="intervalUnit" aria-label="Switch interval unit">
+                    <option value="1">s</option>
+                    <option value="60">min</option>
+                    <option value="3600">h</option>
+                  </select>
+                </div>
+              </div>
+              <div class="timefield">
+                <label for="duration">Total duration</label>
+                <div class="input">
+                  <input id="duration" type="number" min="0" step="any" value="1" />
+                  <select id="durationUnit" aria-label="Total duration unit">
+                    <option value="1">s</option>
+                    <option value="60" selected>min</option>
+                    <option value="3600">h</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+            <div id="progress" hidden>
+              <div class="between runlabel"><b>Time remaining</b><span id="endTime"></span></div>
+              <div class="between"><strong id="remaining"></strong><span id="percent"></span></div>
+              <progress id="completion" max="1" value="0"></progress>
+              <div class="between runlabel"><span id="elapsed"></span><span id="overall"></span></div>
+              <div class="currentSegment">
+                <div class="between"><b id="currentLevel"></b><span id="currentNumber"></span></div>
+                <div id="upcoming"></div>
+                <div id="liveTargets"></div>
+              </div>
+            </div>
+            <div id="preview">
+              <div id="mixPanel" hidden>
+                <div id="mixResults" role="group" aria-label="Concentrations estimated from flow setpoints">
+                  <span>Est. mix</span><span id="mixA"></span><span id="mixB"></span>
+                  <b id="lowMix"></b><b id="lowA"></b><b id="lowB"></b>
+                  <b id="highMix"></b><b id="highA"></b><b id="highB"></b>
+                </div>
+                <label title="Setpoint decimal places. Use the coarser resolution of the two controllers.">Flow decimals
+                  <select id="precision">
+                    <option>0</option><option>1</option><option selected>2</option><option>3</option>
+                    <option>4</option><option>5</option><option>6</option>
+                  </select>
+                </label>
+              </div>
+              <div class="between">
+                <b id="planTitle">Schedule preview</b
+                ><button class="link" id="schedule">View schedule<i data-icon="right"></i></button>
+              </div>
+              <svg id="wave" viewBox="0 0 360 48" preserveAspectRatio="none"></svg>
+              <div id="previewNote"></div>
+            </div>
+            <label class="check" for="linked" title="At the start of modulation, switch the valve to position B (reaction) and send the current FTIR command once."><input type="checkbox" id="linked" />On start, switch to B and send the FTIR command</label>
+            <button id="start" class="primary wide"><i data-icon="play"></i>Start modulation</button>
+            <button class="stop wide stopRun" id="stop" hidden>
+              <i data-icon="stop"></i>Stop modulation · Hold setpoints
+            </button>
+          </div>
+        </article>
+
+        <article id="valveCard">
+          <div class="head">
+            <h2><i data-icon="valve"></i>Switching valve</h2>
+            <span id="valvePort" class="muted"></span>
+          </div>
+          <div class="valvecontent">
+            <div class="valveDiagram">
+              <svg viewBox="0 0 160 80">
+                <g fill="none" stroke="#ccd7e7" stroke-width="5" stroke-linecap="round">
+                  <path d="M7 40H54M75 40L107 13H150M75 40L107 67H150" />
+                  <path id="activePath" stroke="#008b81" d="M7 40H75L107 13H150" />
+                </g>
+                <circle cx="74" cy="40" r="14" fill="white" stroke="#ccd7e7" stroke-width="2" />
+                <circle id="valveDot" cx="74" cy="40" r="7" fill="#008b81" />
+              </svg>
+            </div>
+            <div class="valveControls">
+              <div id="position"></div>
+              <div class="pair">
+                <button id="toA">A · Pretreatment</button><button id="toB">B · Reaction</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article id="ftir">
+          <div class="head">
+            <h2><i data-icon="ftir"></i>FTIR spectrometer</h2>
+            <span class="muted">Bruker OPUS<span id="timeoutHint"></span></span>
+            <div class="push"></div>
+            <button class="link" id="responseBtn">Full response<i data-icon="right"></i></button>
+          </div>
+          <div class="ftirbody">
+            <div class="command">
+              <button id="editOpus" class="secondary"><i data-icon="ftir"></i>Command editor</button>
+              <input
+                id="cmd"
+                aria-label="OPUS command"
+                spellcheck="false"
+                value="GET_VERSION_EXTENDED"
+              /><button class="soft" id="send"><i data-icon="send"></i>Send command</button>
+            </div>
+            <div class="output" id="reply">No command sent yet.</div>
+          </div>
+        </article>
+      </section>
+
+      <section id="devices" hidden>
+        <div class="sectionTitle">
+          <h1>Devices</h1>
+          <div class="push"></div>
+          <button class="secondary" id="demo">Return to simulation</button>
+        </div>
+        <div class="twocol">
+          <article>
+            <div class="head">
+              <h2><i data-icon="plug"></i>Connect hardware</h2>
+              <div class="push"></div>
+              <button class="link" id="refresh"><i data-icon="refresh"></i>Refresh ports</button>
+            </div>
+            <div class="content">
+              <p class="hint" id="portHint">
+                Refresh the port list and select a port for each device you want to use.
+              </p>
+              <div class="formrow">
+                <label
+                  >Alicat port<select id="port">
+                    <option value="">None</option>
+                  </select></label
+                >
+                <label
+                  >Baud rate<select id="baud">
+                    <option>9600</option>
+                    <option selected>19200</option>
+                    <option>38400</option>
+                    <option>57600</option>
+                    <option>115200</option>
+                  </select></label
+                >
+                <label
+                  >Polling interval
+                  <div class="input">
+                    <input id="period" type="number" min="100" max="10000" value="500" /><span>ms</span>
+                  </div></label
+                >
+              </div>
+              <div class="blockLabel">Device IDs &nbsp;·&nbsp; Select only the controllers on this port.</div>
+              <div id="ids"></div>
+              <div class="formrow">
+                <label
+                  >Valve port<select id="valveport">
+                    <option value="">None</option>
+                  </select></label
+                ><label>Serial settings<input value="9600 · 8N1" disabled /></label>
+              </div>
+              <label class="check"
+                ><input id="opus" type="checkbox" />Enable Bruker OPUS on this computer</label
+              >
+              <p>
+                Close other programs using these ports. Check instrument units and valve plumbing. Connecting
+                only queries the selected devices. It leaves flows and the valve unchanged and sends no FTIR
+                command.
+              </p>
+              <button id="connect" class="primary wide">Connect in read-only mode</button>
+            </div>
+          </article>
+          <article>
+            <div class="head">
+              <h2><i data-icon="lock"></i>Write access</h2>
+            </div>
+            <div class="content">
+              <div class="hint" id="stateText"></div>
+              <div id="authorization" hidden>
+                <p>
+                  For compatible Alicat MC controllers, enter a flow limit for each channel. Stay within both
+                  the instrument rating and the approved experimental range. Enabling writes allows control of
+                  the connected devices.
+                </p>
+                <div id="limits"></div>
+                <label class="check"
+                  ><input type="checkbox" id="ack" />I verified the channels, ranges, gases, units and gas
+                  lines. If a valve is in use, I verified that A routes to pretreatment and B to
+                  reaction.</label
+                >
+                <button id="arm" disabled class="primary wide">Enable writes for this session</button>
+              </div>
+              <button id="lock" hidden class="stop wide">Stop modulation and disable writes</button>
+              <h3>Supported devices</h3>
+              <p>
+                Use controllers A–Z on one port, a two-position valve on another, or a local OPUS instance.
+                Each works independently. FlowLab contacts OPUS only when sending a command.
+              </p>
+              <p>
+                Stopping modulation, disabling writes, changing modes or exiting FlowLab leaves the setpoints
+                and valve position unchanged. Any OPUS acquisition already in progress can continue.
+              </p>
+              <button id="back" class="secondary wide">Back to dashboard</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="logs" hidden>
+        <div class="sectionTitle">
+          <h1>Event log</h1>
+          <div class="push"></div>
+          <label class="check"><input type="checkbox" id="errorsOnly" />Errors only</label>
+        </div>
+        <article>
+          <div class="head">
+            <h2>Current session</h2>
+            <span class="muted" id="file"></span>
+            <div class="push"></div>
+            <button id="folder" class="link">Open records folder<i data-icon="right"></i></button>
+          </div>
+          <table class="logtable">
+            <thead>
+              <tr>
+                <th>Local time</th>
+                <th>Source</th>
+                <th>Code</th>
+                <th>Event</th>
+              </tr>
+            </thead>
+            <tbody id="events"></tbody>
+          </table>
+        </article>
+      </section>
+
+      <section id="help" hidden>
+        <div class="sectionTitle"><h1>Help</h1></div>
+        <div class="twocol">
+          <article>
+            <div class="head"><h2>Try a simulated run</h2></div>
+            <div class="content guide">
+              <h3>1. Check the flow readings</h3>
+              <p>
+                FlowLab starts with simulated channels A, C and E. The chart includes sample data from before
+                startup. The CSV starts at the beginning of this session. Click a channel in the legend to
+                hide or show it. Hover over the chart for readings.
+              </p>
+              <p>
+                Click <b>Set</b> to inspect a channel or change its setpoint. Changing the gas calibration
+                affects how the controller measures flow. It does not switch the gas supply.
+              </p>
+              <h3>2. Set the timing</h3>
+              <p>
+                Choose the modulated and balance channels. Enter the low, high and total flows. The balance
+                channel supplies the difference. Choose a starting level, switch interval and total duration.
+                Each time field accepts seconds, minutes or hours.
+              </p>
+              <p>
+                Click <b>View schedule</b> to check the timing and setpoints. A 25-second run with a 10-second
+                interval has three segments lasting 10, 10 and 5 seconds. The controllers hold their final
+                setpoints when time runs out. A run lasting one interval or less stays at its starting level.
+              </p>
+              <p>
+                Use <b>Presets</b> to save, load or delete a setup for the current mode. Loading a preset
+                fills the form and clears the valve and FTIR option. Click <b>Start modulation</b> to see the
+                time remaining and the next switch.
+              </p>
+              <p>Choose Mix % and check Fixed % for a single target. Enter the concentration of the same component in each gas. For a 5% target at 100 SCCM using 20% stock and 0% balance, the setpoints are 25 and 75 SCCM. The estimate uses only these two setpoints. Check MFC precision, calibration and units.</p>
+              <h3>3. Link the valve and FTIR if needed</h3>
+              <p>Open Command editor to select a template or import a TXT file. Set the spectrum count and the delay after each acquisition. XPP holds the experiment directory and PTH holds the output directory. Apply to command bar only fills in the command. Review it before sending.</p>
+              <p>
+                With the link enabled, FlowLab confirms valve position B, applies the initial flows and sends
+                the FTIR command once. The default <b>GET_VERSION_EXTENDED</b> only queries the OPUS version.
+                For acquisition, use a command verified on this computer and check the response.
+              </p>
+              <h3>4. Review the data</h3>
+              <p>
+                Each connection creates a new CSV. The <b>Event log</b> shows the latest 500 events. Choose
+                <b>Export CSV</b> to save a snapshot, or open the records folder from the log to find past
+                sessions.
+              </p>
+            </div>
+          </article>
+          <article>
+            <div class="head"><h2>Before connecting hardware</h2></div>
+            <div class="content guide">
+              <div class="hint warning">
+                This preview has not been validated on physical instruments. Follow your lab procedures to
+                verify one device at a time. Keep independent hardware safeguards and emergency controls in
+                place.
+              </div>
+              <h3>Verify readings in read-only mode</h3>
+              <p>
+                Compare IDs, mass flow, pressure, temperature and gas calibration with the Alicat front
+                panels. FlowLab supports standard ASCII frames in SCCM, CCM, PSIA and °C. Older units and
+                custom layouts may be incompatible. The valve must accept CP, GOA and GOB. Verify that A
+                routes to pretreatment and B to reaction.
+              </p>
+              <h3>Allow time for each switch</h3>
+              <p>
+                Windows and serial devices cannot guarantee precise switching times. FlowLab updates one
+                channel at a time, so total flow may briefly deviate. Allow time for commands and readback. If
+                communication fails or an entire segment is missed, automatic writes stop. Commands already
+                applied remain in effect.
+              </p>
+              <h3>Understand what stops</h3>
+              <p>
+                Stopping modulation leaves the current setpoints in place. It does not shut off the gas
+                supply, move the valve or cancel an OPUS acquisition.
+              </p>
+              <h3>Local software</h3>
+              <p>
+                FlowLab runs independently of LabVIEW and NI-VISA. It sends FTIR commands to the local OPUS
+                HTTP interface and waits 3,600 seconds by default (adjustable up to 86,400 seconds) while polling other devices. FlowLab does not
+                analyze spectra.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <div class="head">
+        <h2 id="modalTitle"></h2>
+        <div class="push"></div>
+        <button id="close" class="iconbtn" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <div id="modalBody" class="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>

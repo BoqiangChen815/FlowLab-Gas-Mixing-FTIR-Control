@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>FlowLab</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.6"
+            stroke-linecap="round"
+          >
+            <path d="M3 28h6c5 0 6-18 12-18h15M3 20h5c5 0 5-15 12-15h9" stroke="#65efdb" />
+            <path d="M6 35h5c8 0 8-17 14-17h12M21 34c3-4 3-8 7-8h7" stroke="#73adff" /></svg
+          >FlowLab
+        </div>
+        <nav>
+          <button data-page="home" class="selected">控制台</button
+          ><button data-page="devices">设备连接</button
+          ><button data-page="logs">运行日志<span id="errCount" hidden></span></button
+          ><button data-page="help">使用说明</button>
+        </nav>
+        <div class="push"></div>
+        <button id="mode" title="打开设备连接"><i></i>正在加载</button>
+        <button id="export" class="outline"><i data-icon="download"></i>导出 CSV</button>
+      </div>
+    </header>
+    <main>
+      <div id="fault" role="alert" hidden></div>
+      <div id="runBar" hidden>
+        <strong id="runInfo"></strong><span class="push"></span
+        ><button class="stop small stopRun">停止调制</button>
+      </div>
+      <section id="home" class="dashboard">
+        <article id="trends">
+          <div class="head">
+            <h2><i data-icon="trend"></i>实时流量</h2>
+            <span class="unit">SCCM</span><span class="push"></span>
+            <div id="ranges" class="segments">
+              <button data-window="30">30 秒</button><button class="on" data-window="60">1 分钟</button
+              ><button data-window="300">5 分钟</button>
+            </div>
+          </div>
+          <div id="legend"></div>
+          <div id="graph">
+            <canvas id="chart"></canvas>
+            <div id="tip" hidden></div>
+          </div>
+        </article>
+
+        <article id="flows">
+          <div class="head">
+            <h2><i data-icon="sliders"></i>流量控制器</h2>
+            <span id="busLabel" class="muted"></span><span class="push"></span
+            ><span class="muted" id="poll"></span>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>通道</th>
+                  <th>校准气体</th>
+                  <th>实测 <small>SCCM</small></th>
+                  <th>设定 <small>SCCM</small></th>
+                  <th>压力 <small>PSIA</small></th>
+                  <th>温度 <small>°C</small></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article id="mod">
+          <div class="head">
+            <h2><i data-icon="square"></i>浓度调制</h2>
+            <div class="segments" id="mixMode" role="group" aria-label="输入模式">
+              <button class="on" id="mixFlow" aria-pressed="true" title="按流量输入">SCCM</button>
+              <button id="mixPercent" aria-pressed="false" title="按目标浓度输入"><span>浓度</span>%</button>
+            </div>
+            <span class="push"></span><button class="link" id="recipes">常用方案</button
+            ><span class="status" id="phase">就绪</span>
+          </div>
+          <div class="modbody">
+            <fieldset id="params">
+              <label><span id="targetLabel">调制通道</span><select id="target"></select></label>
+              <label>平衡通道<select id="balance"></select></label>
+              <label class="mixGas" hidden>原料气浓度
+                <div class="input">
+                  <input id="stock" type="number" min="0" max="100" step="any" /><span>%</span>
+                </div>
+              </label>
+              <label class="mixGas" title="平衡气中同一组分的浓度，无该组分时填 0" hidden>平衡气浓度
+                <div class="input">
+                  <input id="background" type="number" min="0" max="100" step="any" /><span>%</span>
+                </div>
+              </label>
+              <label id="lowField"
+                ><span id="lowLabel">低值</span>
+                <div class="input">
+                  <input id="low" type="number" min="0" step="any" value="20" /><span>SCCM</span>
+                </div></label
+              >
+              <div class="mixHigh">
+                <div class="between">
+                  <label id="highLabel" for="high">高值</label>
+                  <label id="fixedToggle" hidden title="仅使用一个目标浓度，全程保持不变">
+                    <input type="checkbox" id="mixFixed" />恒定 %
+                  </label>
+                </div>
+                <div class="input">
+                  <input id="high" type="number" min="0" step="any" value="42" /><span>SCCM</span>
+                </div>
+              </div>
+              <label
+                >两路总流量
+                <div class="input">
+                  <input id="total" type="number" min="0" step="any" value="100" /><span>SCCM</span>
+                </div></label
+              >
+              <label id="firstField"
+                ><span id="firstLabel">起始流量</span><select id="first">
+                  <option value="low">从低值开始</option>
+                  <option value="high">从高值开始</option>
+                </select></label
+              >
+              <div class="timefield" id="intervalField">
+                <label for="interval">切换间隔</label>
+                <div class="input">
+                  <input id="interval" type="number" min="0" step="any" value="10" />
+                  <select id="intervalUnit" aria-label="切换间隔单位">
+                    <option value="1">秒</option>
+                    <option value="60">分钟</option>
+                    <option value="3600">小时</option>
+                  </select>
+                </div>
+              </div>
+              <div class="timefield">
+                <label for="duration">调制总时长</label>
+                <div class="input">
+                  <input id="duration" type="number" min="0" step="any" value="1" />
+                  <select id="durationUnit" aria-label="调制总时长单位">
+                    <option value="1">秒</option>
+                    <option value="60" selected>分钟</option>
+                    <option value="3600">小时</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+            <div id="progress" hidden>
+              <div class="between runlabel"><b>剩余时间</b><span id="endTime"></span></div>
+              <div class="between"><strong id="remaining"></strong><span id="percent"></span></div>
+              <progress id="completion" max="1" value="0"></progress>
+              <div class="between runlabel"><span id="elapsed"></span><span id="overall"></span></div>
+              <div class="currentSegment">
+                <div class="between"><b id="currentLevel"></b><span id="currentNumber"></span></div>
+                <div id="upcoming"></div>
+                <div id="liveTargets"></div>
+              </div>
+            </div>
+            <div id="preview">
+              <div id="mixPanel" hidden>
+                <div id="mixResults" role="group" aria-label="根据流量设定值估算的浓度">
+                  <span>预计浓度</span><span id="mixA"></span><span id="mixB"></span>
+                  <b id="lowMix"></b><b id="lowA"></b><b id="lowB"></b>
+                  <b id="highMix"></b><b id="highA"></b><b id="highB"></b>
+                </div>
+                <label title="两路设定流量保留的小数位数。请以精度较低的仪表为准。">流量小数位
+                  <select id="precision">
+                    <option>0</option><option>1</option><option selected>2</option><option>3</option>
+                    <option>4</option><option>5</option><option>6</option>
+                  </select>
+                </label>
+              </div>
+              <div class="between">
+                <b id="planTitle">时序预览</b
+                ><button class="link" id="schedule">查看时间表<i data-icon="right"></i></button>
+              </div>
+              <svg id="wave" viewBox="0 0 360 48" preserveAspectRatio="none"></svg>
+              <div id="previewNote"></div>
+            </div>
+            <label class="check" for="linked"
+              ><input type="checkbox" id="linked" />启动时切到反应位 B 并发送下方 FTIR 命令</label
+            >
+            <button id="start" class="primary wide"><i data-icon="play"></i>开始调制</button>
+            <button class="stop wide stopRun" id="stop" hidden>
+              <i data-icon="stop"></i>停止调制，保持当前设定
+            </button>
+          </div>
+        </article>
+
+        <article id="valveCard">
+          <div class="head">
+            <h2><i data-icon="valve"></i>切换阀</h2>
+            <span id="valvePort" class="muted"></span>
+          </div>
+          <div class="valvecontent">
+            <div class="valveDiagram">
+              <svg viewBox="0 0 160 80">
+                <g fill="none" stroke="#ccd7e7" stroke-width="5" stroke-linecap="round">
+                  <path d="M7 40H54M75 40L107 13H150M75 40L107 67H150" />
+                  <path id="activePath" stroke="#008b81" d="M7 40H75L107 13H150" />
+                </g>
+                <circle cx="74" cy="40" r="14" fill="white" stroke="#ccd7e7" stroke-width="2" />
+                <circle id="valveDot" cx="74" cy="40" r="7" fill="#008b81" />
+              </svg>
+            </div>
+            <div class="valveControls">
+              <div id="position"></div>
+              <div class="pair">
+                <button id="toA">A &nbsp;预处理</button><button id="toB">B &nbsp;反应</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article id="ftir">
+          <div class="head">
+            <h2><i data-icon="ftir"></i>FTIR 光谱仪</h2>
+            <span class="muted">Bruker OPUS<span id="timeoutHint"></span></span>
+            <div class="push"></div>
+            <button class="link" id="responseBtn">查看完整响应<i data-icon="right"></i></button>
+          </div>
+          <div class="ftirbody">
+            <div class="command">
+              <button id="editOpus" class="secondary"><i data-icon="ftir"></i>命令编辑器</button>
+              <input id="cmd" aria-label="OPUS 命令" spellcheck="false" value="GET_VERSION_EXTENDED" /><button
+                class="soft"
+                id="send"
+              >
+                <i data-icon="send"></i>发送命令
+              </button>
+            </div>
+            <div class="output" id="reply">尚未发送命令</div>
+          </div>
+        </article>
+      </section>
+
+      <section id="devices" hidden>
+        <div class="sectionTitle">
+          <h1>设备连接</h1>
+          <div class="push"></div>
+          <button class="secondary" id="demo">返回模拟模式</button>
+        </div>
+        <div class="twocol">
+          <article>
+            <div class="head">
+              <h2><i data-icon="plug"></i>连接真机</h2>
+              <div class="push"></div>
+              <button class="link" id="refresh"><i data-icon="refresh"></i>刷新串口</button>
+            </div>
+            <div class="content">
+              <p class="hint" id="portHint">刷新后选择本机串口。若某项留空，则不连接该设备。</p>
+              <div class="formrow">
+                <label
+                  >Alicat 串口<select id="port">
+                    <option value="">不连接</option>
+                  </select></label
+                >
+                <label
+                  >波特率<select id="baud">
+                    <option>9600</option>
+                    <option selected>19200</option>
+                    <option>38400</option>
+                    <option>57600</option>
+                    <option>115200</option>
+                  </select></label
+                >
+                <label
+                  >轮询间隔
+                  <div class="input">
+                    <input id="period" type="number" min="100" max="10000" value="500" /><span>ms</span>
+                  </div></label
+                >
+              </div>
+              <div class="blockLabel">设备 ID &nbsp;·&nbsp; 只勾选已接入的控制器</div>
+              <div id="ids"></div>
+              <div class="formrow">
+                <label
+                  >双位阀串口<select id="valveport">
+                    <option value="">不连接</option>
+                  </select></label
+                ><label>通信格式<input value="9600 · 8N1" disabled /></label>
+              </div>
+              <label class="check"><input id="opus" type="checkbox" />启用本机 Bruker OPUS 接口</label>
+              <p>
+                连接会查询所选设备。请先关闭占用串口的程序，确认仪表的单位和阀门的接管。连接期间不会自动设定流量、切阀或发送
+                FTIR 命令。
+              </p>
+              <button id="connect" class="primary wide">以只读模式连接</button>
+            </div>
+          </article>
+          <article>
+            <div class="head">
+              <h2><i data-icon="lock"></i>写入权限</h2>
+            </div>
+            <div class="content">
+              <div class="hint" id="stateText"></div>
+              <div id="authorization" hidden>
+                <p>
+                  仅适用于兼容的 Alicat MC
+                  标准质量流量格式。按设备铭牌和实验允许范围，逐路填写本次可用的流量上限。启用后可以控制所连接的设备。
+                </p>
+                <div id="limits"></div>
+                <label class="check"
+                  ><input
+                    type="checkbox"
+                    id="ack"
+                  />已核对通道、量程、气体、单位与实际气路。若使用阀门，已确认 A 为预处理、B 为反应。</label
+                >
+                <button id="arm" disabled class="primary wide">启用本次写入</button>
+              </div>
+              <button id="lock" hidden class="stop wide">停止调制并锁定写入</button>
+              <h3>连接范围</h3>
+              <p>
+                支持共用串口的 A–Z 控制器、独立串口的双位阀和本机 OPUS。可单独连接其中一类设备。OPUS
+                只在发送命令时访问。
+              </p>
+              <p>
+                停止调制、锁定写入、切换模式或关闭软件，都不会自动归零、复位阀门或停止已经发送的光谱采集任务。
+              </p>
+              <button id="back" class="secondary wide">返回控制台</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="logs" hidden>
+        <div class="sectionTitle">
+          <h1>运行日志</h1>
+          <div class="push"></div>
+          <label class="check"><input type="checkbox" id="errorsOnly" />仅显示错误</label>
+        </div>
+        <article>
+          <div class="head">
+            <h2>本次会话</h2>
+            <span class="muted" id="file"></span>
+            <div class="push"></div>
+            <button id="folder" class="link">打开记录文件夹<i data-icon="right"></i></button>
+          </div>
+          <table class="logtable">
+            <thead>
+              <tr>
+                <th>本机时间</th>
+                <th>来源</th>
+                <th>代码</th>
+                <th>事件</th>
+              </tr>
+            </thead>
+            <tbody id="events"></tbody>
+          </table>
+        </article>
+      </section>
+
+      <section id="help" hidden>
+        <div class="sectionTitle"><h1>使用说明</h1></div>
+        <div class="twocol">
+          <article>
+            <div class="head"><h2>先用模拟模式走一遍</h2></div>
+            <div class="content guide">
+              <h3>1　观察三路流量</h3>
+              <p>
+                启动后自动模拟 A、C、E 三路仪表。图中包含演示用的历史波形，CSV
+                从本次打开时开始记录。点击图例可隐藏曲线，鼠标移入查看读数。点「设定」查看详细测量值并手动修改设定。校准气体只影响仪表的测量方式，不切换实际气源。
+              </p>
+              <h3>2　填总时长，看时间表</h3>
+              <p>
+                选好两路，输入低值、高值和两路总流量。平衡通道自动补足差额。选择起始流量、切换间隔和调制总时长，可分别使用秒、分钟或小时。默认从低值开始，每
+                10 秒切换一次，持续 1 分钟。
+              </p>
+              <p>
+                点「查看时间表」核对每段起止时间和两路流量。若总时长为 25 秒，切换间隔为 10 秒，三段分别持续
+                10、10 和 5 秒。到时保持最后设定。总时长不超过间隔时，全程保持起始流量。
+              </p>
+              <p>
+                点「常用方案」可保存、载入或删除当前模式的方案。载入只填入参数，联动默认关闭。启动后显示剩余时间和下一次切换。
+              </p>
+              <p>选择「浓度」后，输入原料气和平衡气中同一组分的浓度，再填目标低浓度、高浓度和总流量。以 20% 原料气和 0% 平衡气配出 5%，总流量 100 SCCM 时，两路分别为 25 和 75 SCCM。勾选「恒定 %」即可只填一档目标。预览值由两路设定推算，请核对仪表精度、校准和单位。</p>
+              <h3>3　按需联动</h3>
+              <p>打开「命令编辑器」选模板或导入 TXT。重复采集可设置总张数和每张结束后的等待秒数。实验文件目录 XPP 与结果目录 PTH 分开填写。点「填入命令栏」只更新文本，核对命令后再发送。</p>
+              <p>
+                勾选联动后，启动会先确认阀门到达 B 位，写入起始流量，再异步发送一次下方命令。默认
+                GET_VERSION_EXTENDED 仅查询版本。需要采谱时请使用已在本机验证的 OPUS
+                命令。请查看返回内容确认结果。
+              </p>
+              <h3>4　查看数据</h3>
+              <p>
+                每次建立新连接时会创建新的 CSV。运行日志显示最近 500
+                条事件。可点击右上角导出当前会话，或从「运行日志」打开历史记录目录。
+              </p>
+            </div>
+          </article>
+          <article>
+            <div class="head"><h2>连接仪器前</h2></div>
+            <div class="content guide">
+              <div class="hint warning">
+                这是未经实机验证的试用版。请先按照实验室规程逐台验证设备，保留独立的硬件保护和紧急处置手段。
+              </div>
+              <h3>只读核对</h3>
+              <p>
+                先核对 Alicat 面板和软件的 ID、质量流量、压力、温度及校准气体。支持标准 ASCII 帧，单位为
+                SCCM、CCM、PSIA、°C。自定义或旧型号可能无法读取或写入。双位阀需支持 CP、GOA、GOB，实际 A/B
+                气路必须与标注一致。
+              </p>
+              <h3>时序与停止</h3>
+              <p>
+                Windows
+                和串口无法保证硬实时。控制器依次写入，瞬间总流量可能偏离目标。间隔需留足串口读写和回读时间。错过整段或通信失败将停止自动写入，已执行的指令不会自动回滚。停止调制也不会关闭气源、切阀或中止
+                OPUS。
+              </p>
+              <h3>本机运行</h3>
+              <p>
+                无需打开 LabVIEW 或 NI-VISA。FTIR 使用本机 OPUS 的 HTTP 命令接口，默认等待 3600 秒，可在编辑器中调整至最多 86400
+                秒，期间其他设备继续轮询。软件不分析光谱。
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <div class="head">
+        <h2 id="modalTitle"></h2>
+        <div class="push"></div>
+        <button id="close" class="iconbtn" aria-label="关闭"><i data-icon="close"></i></button>
+      </div>
+      <div id="modalBody" class="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      /*SCRIPT*/
+    </script>
+  </body>
+</html>
