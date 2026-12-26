@@ -1,4 +1,4 @@
-# FlowLab · One-Click Gas Modulation for Operando FTIR
+# Automatic FTIR data collection for heterogeneous catalysis (FlowLab)
 
 **English** · [简体中文](README.zh-CN.md)
 

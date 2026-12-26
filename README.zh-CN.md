@@ -1,4 +1,4 @@
-# FlowLab · 一键联动气体调制与原位红外采谱
+# 多相催化红外数据自动采集（FlowLab）
 
 [English](README.md) · **简体中文**
 
