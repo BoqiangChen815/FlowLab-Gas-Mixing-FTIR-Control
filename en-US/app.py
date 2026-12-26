@@ -9,6 +9,7 @@ import webview
 from controller import Controller, ports
 from recipes import RecipeStore
 from opus_library import CommandLibrary
+from translator import Translator
 
 ROOT = Path(__file__).resolve().parent
 
@@ -19,6 +20,9 @@ class Bridge:
         self._window = None
         self._recipes = RecipeStore(control.folder / "plans")
         self._commands = CommandLibrary(control.folder / "commands")
+        # Language files are large. Keep them beside the records, not inside.
+        home = control.folder.parent if control.folder.name == "records" else control.folder
+        self._translator = Translator(home / "translation")
 
     def state(self, after=None):
         return self._control.view(after)
@@ -75,6 +79,31 @@ class Bridge:
         except Exception as exc:
             return dict(ok=False, message=f"Command editor operation failed. {exc}")
 
+    def translate(self, action, data):
+        """Display text only. Nothing here can reach the controller or an instrument."""
+        translator = self._translator
+        try:
+            code = data.get("language", "")
+            if action == "saved":
+                return dict(ok=True, language=translator.saved())
+            if action == "status":
+                return dict(ok=True, **translator.status())
+            if action == "languages":
+                return dict(ok=True, languages=translator.languages())
+            if action == "prepare":
+                translator.prepare(code)
+                translator.remember(code)
+                return dict(ok=True)
+            if action == "text":
+                return dict(ok=True, texts=translator.text(code, data.get("texts")))
+            if action == "off":
+                translator.remember("")
+                translator.cancel()
+                return dict(ok=True)
+            raise ValueError("Unknown translation action.")
+        except Exception as exc:
+            return dict(ok=False, message=f"Translation is unavailable. {exc}")
+
     def ports(self):
         return ports()
 
@@ -109,15 +138,15 @@ class Bridge:
 def page():
     def load(filename):
         return (ROOT / "ui" / filename).read_text(encoding="utf-8")
-    styles = "\n".join(load(name) for name in ("style.css", "mix.css", "opus.css"))
-    scripts = "\n".join(load(name) for name in ("app.js", "mix.js", "opus.js", "timing.js"))
+    styles = "\n".join(load(name) for name in ("style.css", "mix.css", "opus.css", "translate.css"))
+    scripts = "\n".join(load(name) for name in ("app.js", "mix.js", "opus.js", "timing.js", "translate.js"))
     return load("index.html").replace("/*STYLE*/", styles).replace("/*SCRIPT*/", scripts)
 
 
 def create(control, hidden=False):
     webview.settings["ALLOW_FILE_URLS"] = False
     bridge = Bridge(control)
-    win = webview.create_window("FlowLab 1.2  ·  MES Experiment Control", html=page(),
+    win = webview.create_window("FlowLab 1.3  ·  MES Experiment Control", html=page(),
                     js_api=bridge, width=1360, height=915, min_size=(990, 680),
                     hidden=hidden, text_select=True, background_color="#F2F5FA",
                     localization={"global.quitConfirmation":
@@ -143,6 +172,7 @@ def create(control, hidden=False):
     win.events.loaded += restrict_navigation
     win.events.closing += closing
     win.events.closed += control.close
+    win.events.closed += bridge._translator.close
     return win
 
 
@@ -157,7 +187,7 @@ def packaged_check():
             try:
                 for _ in range(40):
                     if window.events.loaded.wait(.25):
-                        if window.evaluate_js("document.getElementById('editOpus').onclick && document.getElementById('mixPercent') && document.querySelectorAll('#rows tr').length === 3 && document.getElementById('mode').textContent.includes('Simulation')"):
+                        if window.evaluate_js("document.getElementById('editOpus').onclick && document.getElementById('mixPercent') && document.getElementById('translate').onclick && document.querySelectorAll('#rows tr').length === 3 && document.getElementById('mode').textContent.includes('Simulation')"):
                             passed.append(True)
                             break
                         time.sleep(.2)

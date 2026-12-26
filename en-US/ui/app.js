@@ -20,6 +20,7 @@ const icons = {
   refresh: "M20 10a8 8 0 1 0 0 5m0-10v5h-5",
   valve: "M3 7v12l18-12v12L3 7Zm9 6V3m-4 0h8",
   ftir: "M3 3v18h18M6 16h2l2-6 3 7 3-13 2 10h3",
+  globe: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c5 5 5 13 0 18c-5-5-5-13 0-18",
   plug: "m15 8 5-5m-1 9 4-4M9 6l10 10M10 7l-5 5a5 5 0 0 0 7 7l6-5M6 18l-4 4",
 };
 for (const i of all("[data-icon]")) {
@@ -72,9 +73,14 @@ function modal(title, markup) {
   if (!$("modal").open) $("modal").showModal();
 }
 function confirmAction(title, detail, go, label = "Confirm") {
+  // The English text is authoritative. Keep it visible beside a machine translation.
+  const original =
+    translation.language && S.real
+      ? `<div class="original keep" lang="en"><b>English original</b><br>${escapeHtml(title)}<br>${escapeHtml(detail).replaceAll("\n", "<br>")}</div>`
+      : "";
   modal(
     title,
-    `<p>${escapeHtml(detail).replaceAll("\n", "<br>")}</p><div class="footer"><button class="secondary" id="cancelBtn">Cancel</button><button class="primary" id="confirmBtn">${escapeHtml(label)}</button></div>`,
+    `<p>${escapeHtml(detail).replaceAll("\n", "<br>")}</p>${original}<div class="footer"><button class="secondary" id="cancelBtn">Cancel</button><button class="primary" id="confirmBtn">${escapeHtml(label)}</button></div>`,
   );
   $("cancelBtn").onclick = () => $("modal").close();
   $("confirmBtn").onclick = () => {
@@ -217,7 +223,7 @@ function manual(k) {
   $("setFlow").onclick = () => {
     const v = n("newFlow");
     if (!Number.isFinite(v) || v < 0 || v > S.limits[k]) {
-      $("newFlow").setCustomValidity("Enter a flow within the allowed range.");
+      $("newFlow").setCustomValidity(translation.translate("Enter a flow within the allowed range."));
       $("newFlow").reportValidity();
       return;
     }
@@ -315,7 +321,8 @@ function draw() {
   for (let j = 0; j <= 6; j++) {
     const sec = range - (j * range) / 6,
       x = X(S.time - sec);
-    ctx.fillText(sec ? "−" + compact(sec) + "s" : "Now", x, H - 8);
+    const mark = sec ? "−" + compact(sec) + "s" : translation.translate("Now");
+    ctx.fillText(mark, Math.min(x, W - ctx.measureText(mark).width / 2 - 1), H - 8);
   }
   ctx.save();
   ctx.beginPath();
@@ -542,6 +549,7 @@ window.addEventListener(
   () => {
     api = window.pywebview.api;
     poll();
+    translation.restoreSaved().catch(() => {});
   },
   { once: true },
 );

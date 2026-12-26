@@ -1,4 +1,4 @@
-# FlowLab 1.2 · MES Experiment Control
+# FlowLab 1.3 · MES Experiment Control
 
 FlowLab coordinates Alicat mass flow controllers, a two-position valve, and a Bruker FTIR spectrometer for modulation excitation spectroscopy (MES). This standalone Windows version of the [original LabVIEW program](https://github.com/BoqiangTardis/labview-experiment-control) runs without LabVIEW, VI files, or NI-VISA.
 
@@ -6,7 +6,7 @@ FlowLab coordinates Alicat mass flow controllers, a two-position valve, and a Br
 
 ![FlowLab dashboard in Simulation mode](preview.png)
 
-[Fixed concentration](fixed.png) · [Alternating concentrations](mixture.png) · [OPUS command editor](commands.png)
+[Fixed concentration](fixed.png) · [Alternating concentrations](mixture.png) · [OPUS command editor](commands.png) · [Translation](translate.png)
 
 ## Try a simulated run
 
@@ -87,6 +87,19 @@ For example, three spectra at four seconds each with a two-second delay take an 
 
 These controls follow older Bruker manuals for [OPUS parameters](https://shaker.umh.es/Investigacion/OPUS_script/BRUKER_OPUS4_programming.pdf#page=229), [repeated measurements](https://shaker.umh.es/Investigacion/OPUS_script/OPUS_5_BasePackage.pdf#page=104), and [OEM DLL commands](https://shaker.umh.es/Investigacion/OPUS_script/Manual_oem_dll.pdf#page=115). Before using hardware, verify the experiment file, paths, and scan settings in your local OPUS installation. Check that your version supports the command syntax and any fractional seconds in the delay.
 
+## Use another language
+
+Select **Translate** in the top bar and pick one of the languages your version of Microsoft Edge offers (51 in Edge 159). FlowLab remembers the choice. Select **Translate** > **Show English** to switch back.
+
+FlowLab's window cannot use Edge's own translation pop-up, because Microsoft turns that feature off for embedded pages. FlowLab instead runs Edge in the background and uses the translation model built into it. This needs Edge 148 or later.
+
+- **On your computer.** Interface text is translated locally and is not sent to an online service. The first use of a language downloads its model from Microsoft, which can take a few minutes and about 200 MB of disk space. It then works offline. Files are kept in `%LOCALAPPDATA%\FlowLab\translation`, which you can delete while FlowLab is closed.
+- **Display only.** Commands, setpoints, presets and CSV files are the same in every language. The translation part has no access to the instruments.
+- **Checked.** A translation is shown only if its numbers, units, channel letters, gases and OPUS terms match the English text in the same order. Otherwise that sentence stays in English.
+- **Not perfect.** Machine translation can still choose a wrong word. Before a hardware action, the confirmation also shows the English original. Follow the English text if the two differ.
+
+OPUS responses, file names and the exit prompt stay in English.
+
 ## Before connecting hardware
 
 **Stopping modulation, locking writes, or closing FlowLab does not shut off the gas supply.** Each controller keeps its last accepted setpoint. FlowLab leaves the valve in place and does not cancel OPUS tasks. Commands already sent may still execute. Follow your laboratory's procedures for independent hardware protection and emergency shutdown.
@@ -162,8 +175,9 @@ Run `.\build.ps1` to install dependencies, run offline tests, build `dist\FlowLa
 | `model.py` | Timing validation, segment calculations, concentration conversion, and simulation |
 | `recipes.py` | Local preset storage and validation |
 | `opus_library.py` | Local command library and TXT import |
+| `translator.py` | Background Edge process and local translation cache |
 | `alicat.py` | Alicat frame parsing, range checks, and readback |
 | `peripherals.py` | Valve and local OPUS communication |
 | `tests/` | Mock serial devices and fault tests |
 
-For protocol details, see the [Alicat Serial Communications Primer](https://documents.alicat.com/Alicat-Serial-Primer.pdf), [Alicat Serial Communication Tutorial](https://www.alicat.com/support/serial-communication-tutorial/), and [VICI Modular Universal Actuator manual](https://www.vici.com/support/manuals/VICI_MU_Actuator_User_Manual_V2.pdf).
+For the translation interface, see the [Microsoft Edge Translator API](https://learn.microsoft.com/microsoft-edge/web-platform/translator-api) and the [differences between Edge and WebView2](https://learn.microsoft.com/microsoft-edge/webview2/concepts/browser-features). For protocol details, see the [Alicat Serial Communications Primer](https://documents.alicat.com/Alicat-Serial-Primer.pdf), [Alicat Serial Communication Tutorial](https://www.alicat.com/support/serial-communication-tutorial/), and [VICI Modular Universal Actuator manual](https://www.vici.com/support/manuals/VICI_MU_Actuator_User_Manual_V2.pdf).

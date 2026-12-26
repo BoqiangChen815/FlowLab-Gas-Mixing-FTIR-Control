@@ -1,0 +1,91 @@
+/* Language picker and the English original beside translated confirmations. */
+#translateLabel {
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#langDialog > p {
+  margin: 0 0 12px;
+}
+#langDialog p.muted {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+#langFind {
+  width: 100%;
+}
+#langBar {
+  width: 100%;
+  margin-top: 12px;
+}
+#langNote {
+  margin: 10px 0;
+  min-height: 1.4em;
+}
+#langDialog .footer {
+  margin-top: 14px;
+}
+#langList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 290px;
+  overflow: auto;
+}
+.lang {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid #d8e0ec;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+}
+.lang[hidden] {
+  display: none;
+}
+.lang:hover:enabled,
+.lang.on {
+  border-color: #2762e7;
+  background: #eef4ff;
+}
+.lang small {
+  color: #60708a;
+}
+.original {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 3px solid #2762e7;
+  background: #f4f7fc;
+  font-size: 13px;
+}
+/* Translations can be much longer than the English labels. */
+#mod > .head > h2,
+#mixMode {
+  flex-shrink: 0;
+}
+#mod > .head > #phase {
+  flex-shrink: 0;
+}
+#recipes {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#stop,
+#start {
+  white-space: normal;
+}
+@media (max-width: 1170px) {
+  #translateLabel {
+    display: none;
+  }
+  #translate i {
+    margin: 0;
+  }
+}

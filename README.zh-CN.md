@@ -1,4 +1,4 @@
-# FlowLab：配气、阀门切换与红外采谱，一个软件搞定
+# FlowLab · 一键联动气体调制与原位红外采谱
 
 [English](README.md) · **简体中文**
 
@@ -12,8 +12,8 @@
 
 | 版本 | Windows 10/11，64 位 | 使用说明 |
 | --- | --- | --- |
-| 简体中文 | [**FlowLab-1.2-ZH-Windows-x64.zip**](https://github.com/BoqiangTardis/FlowLab-Operando-FTIR/releases/download/v1.2.0/FlowLab-1.2-ZH-Windows-x64.zip) | [阅读说明](zh-CN/README.md) |
-| English | [**FlowLab-1.2-EN-Windows-x64.zip**](https://github.com/BoqiangTardis/FlowLab-Operando-FTIR/releases/download/v1.2.0/FlowLab-1.2-EN-Windows-x64.zip) | [Read the guide](en-US/README.md) |
+| 简体中文 | [**FlowLab-1.2-ZH-Windows-x64.zip**](https://github.com/BoqiangTardis/FlowLab-Operando-FTIR/releases/download/v1.3.0/FlowLab-1.2-ZH-Windows-x64.zip) | [阅读说明](zh-CN/README.md) |
+| English | [**FlowLab-1.3-EN-Windows-x64.zip**](https://github.com/BoqiangTardis/FlowLab-Operando-FTIR/releases/download/v1.3.0/FlowLab-1.3-EN-Windows-x64.zip) | [Read the guide](en-US/README.md) |
 
 解压后双击 `.exe` 即可运行。**没有仪器也能试用：** 软件启动后默认进入模拟模式，带有三路虚拟流量控制器、切换阀和 FTIR。
 
@@ -25,6 +25,7 @@
 - **恒定或调制。** 可以保持一个浓度，也可以按设定间隔在两个浓度之间切换。启动前能查看完整时间表。
 - **用表单生成 OPUS 命令。** 填写实验文件、光谱文件名、保存目录、采集张数、间隔和扫描次数即可。命令可存为模板，也可从文本文件导入。
 - **一键联动。** 可以同时切换阀门、启动流量程序并发送 FTIR 命令。
+- **多语言界面。** 英文版可用 Microsoft Edge 内置的模型把界面翻译成 51 种语言，翻译在本机完成。中文版界面本身就是中文，没有这项功能。
 - **自动记录。** 流量、设定值、压力、温度、阀位和事件都写入 CSV 文件。
 
 | 按百分比配气 | OPUS 命令编辑器 |
@@ -43,8 +44,9 @@
 
 ## 连接真实仪器前请先阅读
 
-- **1.2 版还没有在真实仪器上测试过。** 中英文版各通过 101 项使用模拟设备的离线测试。正式实验前，请用安全气体逐台验证。
+- **软件还没有在真实仪器上测试过。** 离线测试全部通过（英文版 1.3 共 111 项，中文版 1.2 共 101 项），但用的都是模拟设备。正式实验前，请用安全气体逐台验证。
 - **停止调制或关闭软件不会关闭气源。** 控制器会保持最后一次的设定。请使用独立的硬件保护，并遵守实验室安全规程。
+- 机器翻译可能出错。真机操作的确认框会同时显示英文原文，请以英文为准。
 - 浓度由流量设定值推算，软件不会实测混合气浓度。
 
 ## 反馈
@@ -57,4 +59,8 @@
 
 FlowLab 由更早的 [LabVIEW 程序](https://github.com/BoqiangTardis/labview-experiment-control)发展而来，那里还有 MES 的背景介绍和参考文献。
 
-本项目为独立开发，与 Alicat Scientific、Bruker 和 VICI 没有隶属或授权关系。随软件打包的第三方组件许可证见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。
+## 许可证
+
+FlowLab 采用 [MIT 许可证](LICENSE)。你可以自由使用、修改和分享，只需保留版权声明。
+
+本项目为独立开发，与 Alicat Scientific、Bruker 和 VICI 没有隶属或授权关系。随软件打包的第三方组件沿用各自的许可证，见 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)。

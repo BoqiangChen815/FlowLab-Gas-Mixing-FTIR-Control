@@ -7,6 +7,29 @@ import traceback
 from app import Controller, create, webview
 from model import Simulator
 
+
+class MarkedTranslator:
+    """Offline stand-in. Marks text, and corrupts one sentence that must be refused."""
+    def __init__(self, folder):
+        self.code = ""
+    def saved(self):
+        return self.code
+    def remember(self, code):
+        self.code = code
+    def status(self):
+        return dict(state="loading", progress=.5, message="")
+    def languages(self):
+        return dict(de="available", zh="downloadable")
+    def prepare(self, code):
+        time.sleep(.3)
+    def text(self, code, texts):
+        return [t.replace("417", "528") if t.startswith("Compare IDs") else "«" + t + "»" for t in texts]
+    def cancel(self):
+        pass
+    close = cancel
+
+
+
 out = Path(__file__).resolve().parent / "build" / "ui-check"
 out.mkdir(parents=True, exist_ok=True)
 
@@ -24,7 +47,7 @@ def check():
         clipped = js("""Array.from(document.querySelectorAll('button, h2, #phase, #position, .head, .tablewrap, .bar, .pair')).filter(el => el.offsetWidth && el.scrollWidth > el.clientWidth + 2).map(el=>[el.id || el.className,el.innerText.slice(0,45),el.scrollWidth,el.clientWidth])""")
         if clipped:
             print(name, 'check width',clipped)
-        assert js("document.documentElement.lang === 'en-US'")
+        assert js("document.documentElement.lang === (translation.language || 'en-US')")
         tasks = []
         stream = FileStream(str(out / (name+".png")), FileMode.Create)
         w.Invoke(Action(lambda: tasks.append(w.CoreWebView2.CapturePreviewAsync(Format.Png, stream))))
@@ -234,6 +257,18 @@ settings ignored
         print("Desktop UI, simulation, start, stop, linked command, manual, export OK")
         # Rehearse device selection, re-authorization and operator confirmation.
         with patch("controller.ports",return_value=["COM8","COM9"]), patch("controller.AlicatBus") as fake:
+            # The rest runs translated. Data, commands and hardware checks must not change.
+            click("translate")
+            wait("document.querySelectorAll('.lang').length===2")
+            snapshot("languages")
+            js("document.querySelector('.lang[data-lang=de]').click()")
+            wait("translation.language==='de' && !document.getElementById('modal').open")
+            wait("document.getElementById('start').textContent.includes('«')")
+            assert control.record and js("document.getElementById('cmd').value")==cmd
+            assert js("translation.accept('Change channel A (CO2) from 417 to 528 SCCM?','A (CO2) 417 528 SCCM')")
+            for wrong in ("A (CO2) 528 417 SCCM", "C (CO2) 417 528 SCCM", "A (CO) 417 528 SCCM", "A (CO2) 417 528", "A (CO2) 417 528 SLPM"):
+                assert js(f"translation.accept('Change channel A (CO2) from 417 to 528 SCCM?',{wrong!r})")=="", wrong
+            assert js("translation.accept('Flow is 417 on A and 528 on C.','417 C 528 A')")==""
             mfc = Simulator()
             fake.return_value.read.side_effect = mfc.read
             fake.return_value.set_setpoint.side_effect = mfc.set_setpoint
@@ -241,6 +276,8 @@ settings ignored
             wait("document.querySelector('#port').options.length===3")
             js("document.querySelector('#port').value='COM8';document.querySelector('#connect').click()")
             wait("document.getElementById('mode').textContent.includes('Read-only')")
+            assert js("Array.from(document.querySelectorAll('#ids button')).map(b=>b.textContent).join('')")=="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            assert js("Array.from(document.querySelectorAll('#port option')).map(o=>o.value).join()")==",COM8,COM9"
             snapshot("readonly")
             js("document.getElementById('back').click()")
             wait("document.getElementById('low').value==='' && document.getElementById('start').disabled")
@@ -252,8 +289,13 @@ settings ignored
             js("document.querySelector('nav [data-page=devices]').click()")
             js("document.querySelectorAll('#limits input').forEach(el=>el.value=90);document.getElementById('ack').click();document.getElementById('arm').click()")
             wait("document.getElementById('mode').textContent.includes('Writes enabled')")
-            js("document.querySelector('#rows button').click();document.getElementById('newFlow').value=17;document.getElementById('setFlow').click()")
+            js("document.querySelector('#rows button').click()")
+            assert not js("Array.from(document.querySelectorAll('#newGas option,#target option')).some(o=>(o.value+o.textContent).includes('«'))")
+            js("document.getElementById('newFlow').value=17;document.getElementById('setFlow').click()")
             wait("!!document.getElementById('confirmBtn')")
+            wait("document.querySelector('#modalBody p').textContent.includes('«')")
+            assert "to 17 SCCM?" in js("document.querySelector('.original').textContent")
+            assert "«" not in js("document.querySelector('.original').textContent")
             snapshot("confirmation")
             fake.return_value.set_setpoint.assert_not_called()
             js("document.getElementById('confirmBtn').click()")
@@ -263,6 +305,14 @@ settings ignored
             wait("document.getElementById('mode').textContent.includes('Read-only')")
             js("document.getElementById('demo').click();document.getElementById('confirmBtn').click()")
             wait("document.getElementById('mode').textContent.includes('Simulation')")
+            click("translate")
+            wait("!!document.getElementById('langOff')")
+            click("langOff")
+            wait("!translation.language && !document.getElementById('modal').open")
+            time.sleep(.5)
+            assert not js("document.body.innerHTML.includes('«')")
+            assert js("document.querySelector('#help p b').textContent")=="Set"
+            print("Translation overlay, refusals, English original and restore OK")
             print("Mocked COM connection, write lock, confirmation and return to simulation OK")
         result.append(True)
     except Exception:
@@ -278,7 +328,8 @@ settings ignored
 if __name__ == "__main__":
     result = []
     with TemporaryDirectory() as folder, patch("app.ports",return_value=["COM8","COM9"]), \
-            patch("controller.ports",return_value=[]), patch("controller.opus_command") as opus, \
+            patch("controller.ports",return_value=[]), \
+            patch("app.Translator",MarkedTranslator), patch("controller.opus_command") as opus, \
             patch("controller.AlicatBus") as bus, patch("controller.Valve") as valve:
         control = Controller(folder)
         window = create(control,hidden=True)
